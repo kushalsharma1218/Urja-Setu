@@ -1,7 +1,7 @@
 """SQLAlchemy ORM models for Zone and Transformer."""
 import uuid
 from datetime import datetime
-from sqlalchemy import String, Float, Text, DateTime, func
+from sqlalchemy import String, Float, Text, DateTime, func, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from app.database import Base
@@ -44,7 +44,7 @@ class Transformer(Base):
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
     zone_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True), nullable=False
+        UUID(as_uuid=True), ForeignKey("zones.id"), nullable=False
     )
     code: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     capacity_kva: Mapped[float] = mapped_column(Float, nullable=False)

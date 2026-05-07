@@ -6,9 +6,12 @@ export default function SeverityBadge({ severity }) {
     medium:   'badge--medium',
     low:      'badge--normal',
     normal:   'badge--normal',
+    watch:    'badge--medium',
     resolved: 'badge--info',
     open:     'badge--critical',
     review:   'badge--medium',
+    investigating: 'badge--high',
+    false_positive: 'badge--normal',
   };
   return (
     <span className={`badge ${classMap[s] || 'badge--info'}`}>

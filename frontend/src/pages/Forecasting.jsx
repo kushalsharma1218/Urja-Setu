@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { TrendingUp, Target, BarChart2 } from 'lucide-react';
 import ForecastChart from '../components/Charts/ForecastChart';
 import StatCard      from '../components/Cards/StatCard';
@@ -41,6 +41,21 @@ export default function Forecasting() {
   const futurePoints = forecast?.forecasts ?? [];
   // Past actuals: ActualVsPredicted { time, predicted, actual, error_pct }
   const pastPoints   = forecast?.actual_vs_predicted ?? [];
+  const attentionData = useMemo(() => {
+    const aggregates = new Map();
+    let count = 0;
+    for (const point of futurePoints) {
+      if (!point.attention_weights) continue;
+      count += 1;
+      for (const [feature, weight] of Object.entries(point.attention_weights)) {
+        aggregates.set(feature, (aggregates.get(feature) ?? 0) + Number(weight || 0));
+      }
+    }
+    if (count === 0 || aggregates.size === 0) return ATTENTION;
+    return [...aggregates.entries()]
+      .map(([feature, weight]) => ({ feature, weight: weight / count }))
+      .sort((a, b) => b.weight - a.weight);
+  }, [futurePoints]);
 
   // Merge past + future for chart
   const chartData = [
@@ -132,11 +147,11 @@ export default function Forecasting() {
 
       {/* Bottom row */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-lg)' }}>
-        {/* Attention weights (hardcoded — TFT feature importance) */}
+        {/* Attention weights */}
         <div className="card">
           <div className="card__title"><BarChart2 size={14} />Variable Importance (Attention Weights)</div>
           <ResponsiveContainer width="100%" height={220}>
-            <BarChart data={ATTENTION} layout="vertical" margin={{ top: 0, right: 16, left: 0, bottom: 0 }}>
+            <BarChart data={attentionData} layout="vertical" margin={{ top: 0, right: 16, left: 0, bottom: 0 }}>
               <CartesianGrid stroke="rgba(148,163,184,0.06)" strokeDasharray="4 4" horizontal={false} />
               <XAxis type="number" domain={[0, 0.4]} tick={{ fontSize: 11, fill: 'var(--text-muted)' }} tickLine={false} />
               <YAxis type="category" dataKey="feature" tick={{ fontSize: 11, fill: 'var(--text-secondary)' }} width={90} />

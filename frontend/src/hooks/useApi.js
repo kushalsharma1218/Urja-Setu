@@ -32,6 +32,14 @@ export function useAnomalies(filters = {}) {
   });
 }
 
+export function useAnomalyDetail(alertId) {
+  return useQuery({
+    queryKey: ['anomaly', alertId],
+    queryFn: () => api.get(`/anomalies/${alertId}`),
+    enabled: !!alertId,
+  });
+}
+
 export function useUpdateAlertStatus() {
   const qc = useQueryClient();
   return useMutation({
@@ -42,8 +50,10 @@ export function useUpdateAlertStatus() {
 }
 
 export function useGenerateBrief() {
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (alertId) => api.post(`/anomalies/${alertId}/generate-brief`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['anomalies'] }),
   });
 }
 

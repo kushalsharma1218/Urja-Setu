@@ -42,6 +42,18 @@ class AnomalyListResponse(BaseModel):
     total: int
 
 
+class AnomalyHistoryPoint(BaseModel):
+    time: datetime
+    consumption_kwh: float
+    peer_average_kwh: float | None = None
+
+
+class AnomalyDetailOut(AnomalyAlertOut):
+    history: list[AnomalyHistoryPoint] = []
+    brief_count: int = 0
+    revenue_estimate: dict | None = None
+
+
 class AlertFeedbackIn(BaseModel):
     status: str  # resolved / false_positive / investigating
     inspector_feedback: str | None = None

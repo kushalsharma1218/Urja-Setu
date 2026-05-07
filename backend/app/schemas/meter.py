@@ -18,6 +18,9 @@ class MeterOut(BaseModel):
     latest_reading_kwh: float | None = None
     anomaly_score: float | None = None
     has_active_alert: bool = False
+    avg_consumption_kwh: float | None = None
+    estimated_loss_inr: float | None = None
+    active_alert_count: int = 0
 
     model_config = {"from_attributes": True}
 

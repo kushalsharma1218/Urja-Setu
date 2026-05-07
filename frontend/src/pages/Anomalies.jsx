@@ -99,8 +99,9 @@ export default function Anomalies() {
         <select value={filters.status} onChange={e => handleFilter('status', e.target.value)}>
           <option value="">All Statuses</option>
           <option value="open">Open</option>
-          <option value="review">Under Review</option>
+          <option value="investigating">Investigating</option>
           <option value="resolved">Resolved</option>
+          <option value="false_positive">False Positive</option>
         </select>
 
         <select value={filters.zone_id} onChange={e => handleFilter('zone_id', e.target.value)}>

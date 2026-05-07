@@ -1,7 +1,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Zap, AlertTriangle, IndianRupee, Activity } from 'lucide-react';
 import { useState } from 'react';
-import { useMeter, useMeterHistory, useAnomalies } from '../hooks/useApi';
+import { useMeter, useMeterReadings, useAnomalies } from '../hooks/useApi';
 import SeverityBadge from '../components/Cards/SeverityBadge';
 import StatCard      from '../components/Cards/StatCard';
 import AnomalyDetail from '../components/Anomalies/AnomalyDetail';
@@ -23,16 +23,17 @@ export default function MeterDetail() {
   const [historyHours,    setHistoryHours]    = useState(48);
 
   const { data: meter,   isLoading: mLoading } = useMeter(meterId);
-  const { data: history, isLoading: hLoading } = useMeterHistory(meterId, historyHours);
-  const { data: alertsData }                   = useAnomalies({ meter_id: meterId });
+  const { data: history, isLoading: hLoading } = useMeterReadings(meterId, historyHours);
+  const { data: alertsData }                   = useAnomalies({ meter_id: meterId, status: '' });
 
   const alerts    = alertsData?.alerts ?? alertsData ?? [];
-  const readings  = history?.readings  ?? history  ?? [];
+  const readings  = history?.readings  ?? [];
+  const peerAvgByTime = new Map((history?.peer_average ?? []).map((point) => [point.time, point.avg_kwh]));
 
   const chartData = readings.map(r => ({
-    time:           new Date(r.recorded_at).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+    time:           new Date(r.time).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
     consumption:    r.consumption_kwh,
-    peer_avg:       r.peer_avg_kwh,
+    peer_avg:       peerAvgByTime.get(r.time) ?? null,
     voltage:        r.voltage,
   }));
 
@@ -91,9 +92,9 @@ export default function MeterDetail() {
           </h1>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 4 }}>
             <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--text-muted)' }}>
-              {meter.meter_type?.toUpperCase()} · {meter.zone_name} · Phase {meter.phase ?? '3'}
+              {meter.consumer_type?.toUpperCase()} · {meter.zone_name} · {meter.tariff_category}
             </span>
-            {meter.is_suspicious && <SeverityBadge severity="critical" />}
+            {meter.has_active_alert && <SeverityBadge severity="critical" />}
           </div>
         </div>
       </div>
@@ -109,7 +110,7 @@ export default function MeterDetail() {
         />
         <StatCard
           label="Active Alerts"
-          value={alerts.filter(a => a.status === 'open').length}
+          value={meter.active_alert_count ?? alerts.filter(a => a.status === 'open').length}
           icon={AlertTriangle}
           accentColor="var(--status-critical)"
           delay={60}
@@ -124,7 +125,7 @@ export default function MeterDetail() {
         />
         <StatCard
           label="Transformer"
-          value={meter.transformer_id ? `T-${meter.transformer_id}` : '—'}
+          value={meter.transformer_code ?? '—'}
           icon={Zap}
           accentColor="var(--status-normal)"
           delay={180}

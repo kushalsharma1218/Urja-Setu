@@ -1,7 +1,7 @@
 """SQLAlchemy ORM models for Meter and MeterReading."""
 import uuid
 from datetime import datetime
-from sqlalchemy import String, Float, Boolean, DateTime, BigInteger, func, Index
+from sqlalchemy import String, Float, Boolean, DateTime, BigInteger, func, Index, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID
 from app.database import Base
@@ -15,7 +15,7 @@ class Meter(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    transformer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    transformer_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("transformers.id"), nullable=False)
     meter_number: Mapped[str] = mapped_column(String(50), unique=True, nullable=False)
     consumer_type: Mapped[str] = mapped_column(String(30), nullable=False)  # domestic/commercial/industrial
     tariff_category: Mapped[str] = mapped_column(String(30), nullable=False)  # BJ_LT1/LT2/HT1
@@ -43,7 +43,7 @@ class MeterReading(Base):
     __tablename__ = "meter_readings"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    meter_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    meter_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("meters.id"), nullable=False)
     reading_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     consumption_kwh: Mapped[float] = mapped_column(Float, nullable=False)
     voltage: Mapped[float | None] = mapped_column(Float, nullable=True)

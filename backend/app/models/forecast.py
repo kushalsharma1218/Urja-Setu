@@ -1,7 +1,7 @@
 """SQLAlchemy ORM model for ForecastResult."""
 import uuid
 from datetime import datetime
-from sqlalchemy import Float, DateTime, func, Index
+from sqlalchemy import Float, DateTime, func, Index, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from sqlalchemy.dialects.postgresql import UUID, JSONB
 from app.database import Base
@@ -15,7 +15,7 @@ class ForecastResult(Base):
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4
     )
-    zone_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    zone_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), ForeignKey("zones.id"), nullable=False)
     forecast_time: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False
     )  # When prediction was made

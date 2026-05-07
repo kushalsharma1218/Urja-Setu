@@ -15,8 +15,66 @@ from app.schemas.meter import (
     MeterOut, MeterListResponse, MeterReadingOut,
     PeerAvgPoint, MeterReadingsResponse
 )
+from app.services.revenue_service import RevenueService
 
 router = APIRouter()
+
+
+async def _build_meter_out(db: AsyncSession, meter: Meter) -> MeterOut:
+    transformer = (await db.execute(
+        select(Transformer).where(Transformer.id == meter.transformer_id)
+    )).scalar_one_or_none()
+    zone_name = None
+    if transformer:
+        zone = (await db.execute(select(Zone).where(Zone.id == transformer.zone_id))).scalar_one_or_none()
+        zone_name = zone.name if zone else None
+
+    latest = (await db.execute(
+        select(MeterReading.consumption_kwh)
+        .where(MeterReading.meter_id == meter.id)
+        .order_by(desc(MeterReading.reading_time))
+        .limit(1)
+    )).scalar()
+
+    avg_consumption = (await db.execute(
+        select(func.avg(MeterReading.consumption_kwh)).where(MeterReading.meter_id == meter.id)
+    )).scalar()
+
+    active_alert_count = (await db.execute(
+        select(func.count(AnomalyAlert.id))
+        .where(and_(AnomalyAlert.meter_id == meter.id, AnomalyAlert.status == "open"))
+    )).scalar() or 0
+
+    top_alert = (await db.execute(
+        select(AnomalyAlert)
+        .where(and_(AnomalyAlert.meter_id == meter.id, AnomalyAlert.status == "open"))
+        .order_by(desc(AnomalyAlert.composite_score))
+        .limit(1)
+    )).scalar_one_or_none()
+
+    estimated_loss = None
+    if top_alert:
+        revenue = await RevenueService(db).estimate_loss(top_alert.id)
+        estimated_loss = revenue.get("total_loss_rupees")
+
+    return MeterOut(
+        id=meter.id,
+        meter_number=meter.meter_number,
+        consumer_type=meter.consumer_type,
+        tariff_category=meter.tariff_category,
+        sanctioned_load_kw=meter.sanctioned_load_kw,
+        lat=meter.lat,
+        lng=meter.lng,
+        is_active=meter.is_active,
+        zone_name=zone_name,
+        transformer_code=transformer.code if transformer else None,
+        latest_reading_kwh=float(latest) if latest is not None else None,
+        anomaly_score=float(top_alert.composite_score) if top_alert else None,
+        has_active_alert=top_alert is not None,
+        avg_consumption_kwh=float(avg_consumption) if avg_consumption is not None else None,
+        estimated_loss_inr=float(estimated_loss) if estimated_loss is not None else None,
+        active_alert_count=int(active_alert_count),
+    )
 
 
 @router.get("", response_model=MeterListResponse)
@@ -47,46 +105,7 @@ async def list_meters(
 
     items: list[MeterOut] = []
     for m in meters:
-        # Get transformer + zone names
-        t_result = await db.execute(select(Transformer).where(Transformer.id == m.transformer_id))
-        transformer = t_result.scalar_one_or_none()
-        zone_name = None
-        if transformer:
-            z_result = await db.execute(select(Zone).where(Zone.id == transformer.zone_id))
-            zone = z_result.scalar_one_or_none()
-            zone_name = zone.name if zone else None
-
-        # Latest reading
-        latest = (await db.execute(
-            select(MeterReading.consumption_kwh)
-            .where(MeterReading.meter_id == m.id)
-            .order_by(desc(MeterReading.reading_time))
-            .limit(1)
-        )).scalar()
-
-        # Active alert score
-        alert = (await db.execute(
-            select(AnomalyAlert.composite_score)
-            .where(and_(AnomalyAlert.meter_id == m.id, AnomalyAlert.status == "open"))
-            .order_by(desc(AnomalyAlert.composite_score))
-            .limit(1)
-        )).scalar()
-
-        items.append(MeterOut(
-            id=m.id,
-            meter_number=m.meter_number,
-            consumer_type=m.consumer_type,
-            tariff_category=m.tariff_category,
-            sanctioned_load_kw=m.sanctioned_load_kw,
-            lat=m.lat,
-            lng=m.lng,
-            is_active=m.is_active,
-            zone_name=zone_name,
-            transformer_code=transformer.code if transformer else None,
-            latest_reading_kwh=float(latest) if latest else None,
-            anomaly_score=float(alert) if alert else None,
-            has_active_alert=alert is not None,
-        ))
+        items.append(await _build_meter_out(db, m))
 
     return MeterListResponse(meters=items, total=total, page=page, limit=limit)
 
@@ -102,44 +121,7 @@ async def get_meter(
     meter = meter_result.scalar_one_or_none()
     if not meter:
         raise HTTPException(404, "Meter not found")
-
-    transformer = (await db.execute(
-        select(Transformer).where(Transformer.id == meter.transformer_id)
-    )).scalar_one_or_none()
-    zone_name = None
-    if transformer:
-        z = (await db.execute(select(Zone).where(Zone.id == transformer.zone_id))).scalar_one_or_none()
-        zone_name = z.name if z else None
-
-    latest = (await db.execute(
-        select(MeterReading.consumption_kwh)
-        .where(MeterReading.meter_id == meter_id)
-        .order_by(desc(MeterReading.reading_time))
-        .limit(1)
-    )).scalar()
-
-    alert = (await db.execute(
-        select(AnomalyAlert.composite_score)
-        .where(and_(AnomalyAlert.meter_id == meter_id, AnomalyAlert.status == "open"))
-        .order_by(desc(AnomalyAlert.composite_score))
-        .limit(1)
-    )).scalar()
-
-    return MeterOut(
-        id=meter.id,
-        meter_number=meter.meter_number,
-        consumer_type=meter.consumer_type,
-        tariff_category=meter.tariff_category,
-        sanctioned_load_kw=meter.sanctioned_load_kw,
-        lat=meter.lat,
-        lng=meter.lng,
-        is_active=meter.is_active,
-        zone_name=zone_name,
-        transformer_code=transformer.code if transformer else None,
-        latest_reading_kwh=float(latest) if latest else None,
-        anomaly_score=float(alert) if alert else None,
-        has_active_alert=alert is not None,
-    )
+    return await _build_meter_out(db, meter)
 
 
 @router.get("/{meter_id}/readings", response_model=MeterReadingsResponse)

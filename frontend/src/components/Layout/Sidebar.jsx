@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { to: '/dashboard',   label: 'Dashboard',   icon: LayoutDashboard },
   { to: '/anomalies',   label: 'Anomalies',   icon: AlertTriangle },
   { to: '/forecasting', label: 'Forecasting', icon: TrendingUp },
+  { to: '/zones',       label: 'Zone Explorer', icon: MapPin },
 ];
 
 export default function Sidebar() {
@@ -47,12 +48,6 @@ export default function Sidebar() {
             {label}
           </NavLink>
         ))}
-
-        <div className="nav-section-label" style={{ marginTop: '16px' }}>Grid</div>
-        <NavLink to="/zones/1" className="nav-item">
-          <MapPin size={18} className="nav-item__icon" />
-          Zone Explorer
-        </NavLink>
       </nav>
 
       {/* Footer */}

@@ -22,7 +22,7 @@ Urja-Setu is a production-ready smart meter intelligence platform designed to co
 - `/backend`: FastAPI application and business logic.
 - `/frontend`: React/Vite dashboard.
 - `/docs`: Detailed implementation plans and architecture.
-- `/ml`: Model training scripts and synthetic data generation.
+- `/ml`: Model training scripts, synthetic data generation, and artifact workspace.
 
 ## 🚀 Quick Start
 ```bash
@@ -33,6 +33,9 @@ cd urja-setu
 # Start the stack
 docker compose up
 ```
+
+## ML Artifacts
+The API works with heuristic fallbacks out of the box, but the repository now also includes an offline ML workspace in [ml/](ml/README.md) for generating synthetic datasets and compatible model artifacts.
 
 ## 📄 Documentation
 Detailed LLDs are available in the [docs/](docs/) directory.

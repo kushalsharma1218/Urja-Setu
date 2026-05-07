@@ -83,8 +83,8 @@ app.add_middleware(
 app.include_router(api_router, prefix=settings.API_PREFIX)
 
 # Also expose brief download at top-level /api/briefs path
-from app.api.anomalies import router as anomalies_router  # noqa: E402
-app.include_router(anomalies_router, prefix="/api/briefs", tags=["Briefs"], include_in_schema=False)
+from app.api.anomalies import briefs_router  # noqa: E402
+app.include_router(briefs_router, prefix="/api/briefs", tags=["Briefs"], include_in_schema=False)
 
 
 @app.get("/health")

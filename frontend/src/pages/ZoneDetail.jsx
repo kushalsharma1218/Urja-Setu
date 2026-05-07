@@ -17,10 +17,11 @@ export default function ZoneDetail() {
   const { data: alertsData }                    = useAnomalies({ zone_id: zoneId, status: 'open' });
 
   const alerts    = alertsData?.alerts ?? alertsData ?? [];
-  const chartData = (forecast?.data_points ?? []).map(p => ({
-    time:          p.time?.slice(11, 16) ?? p.hour ?? '',
+  const detailForecast = zone?.forecast_points ?? [];
+  const chartData = (detailForecast.length > 0 ? detailForecast : forecast?.forecasts ?? []).map(p => ({
+    time:          new Date(p.target_time).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
     predicted_kwh: p.predicted_kwh,
-    actual_kwh:    p.actual_kwh,
+    actual_kwh:    p.actual_kwh ?? null,
     upper:         p.upper_bound,
     lower:         p.lower_bound,
   }));
@@ -79,24 +80,50 @@ export default function ZoneDetail() {
 
       {/* KPIs */}
       <div className="kpi-grid" style={{ marginBottom: 'var(--space-lg)' }}>
-        <StatCard label="Total Meters"   value={(zone.meter_count ?? 0).toLocaleString('en-IN')} icon={Activity}      accentColor="var(--accent-primary)"  delay={0}   />
-        <StatCard label="Active Alerts"  value={zone.active_alert_count ?? 0}                   icon={AlertTriangle}  accentColor="var(--status-critical)" delay={60}  />
+        <StatCard label="Total Meters"   value={(zone.total_meters ?? 0).toLocaleString('en-IN')} icon={Activity}      accentColor="var(--accent-primary)"  delay={0}   />
+        <StatCard label="Active Alerts"  value={zone.active_alerts ?? 0}                          icon={AlertTriangle}  accentColor="var(--status-critical)" delay={60}  />
         <StatCard label="Risk Score"     value={riskScore.toFixed(3)}                           icon={MapPin}         accentColor="var(--status-high)"     delay={120} />
         <StatCard label="Transformers"   value={zone.transformer_count ?? '—'}                  icon={Activity}       accentColor="var(--status-normal)"   delay={180} />
       </div>
 
-      {/* Forecast */}
-      <div className="card" style={{ marginBottom: 'var(--space-lg)' }}>
-        <div className="section-title" style={{ marginBottom: 'var(--space-md)' }}>24-Hour Demand Forecast</div>
-        {fLoading ? (
-          <div className="skeleton" style={{ height: 240, borderRadius: 'var(--radius-md)' }} />
-        ) : chartData.length > 0 ? (
-          <ForecastChart data={chartData} height={240} />
-        ) : (
-          <div style={{ height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
-            No forecast data available.
+      <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: 'var(--space-lg)', marginBottom: 'var(--space-lg)' }}>
+        <div className="card">
+          <div className="section-title" style={{ marginBottom: 'var(--space-md)' }}>24-Hour Demand Forecast</div>
+          {fLoading ? (
+            <div className="skeleton" style={{ height: 240, borderRadius: 'var(--radius-md)' }} />
+          ) : chartData.length > 0 ? (
+            <ForecastChart data={chartData} height={240} />
+          ) : (
+            <div style={{ height: 200, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)' }}>
+              No forecast data available.
+            </div>
+          )}
+        </div>
+
+        <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
+          <div style={{ padding: 'var(--space-md) var(--space-lg)', borderBottom: '1px solid var(--border-color)' }}>
+            <div className="section-title">Transformers</div>
           </div>
-        )}
+          <div style={{ overflowY: 'auto', maxHeight: 280 }}>
+            <table className="data-table">
+              <thead>
+                <tr>
+                  <th>Code</th><th>Load</th><th>Meters</th><th>Alerts</th>
+                </tr>
+              </thead>
+              <tbody>
+                {(zone.transformers ?? []).map((t) => (
+                  <tr key={t.id}>
+                    <td style={{ fontFamily: 'var(--font-mono)', fontSize: 'var(--font-size-xs)', color: 'var(--accent-primary)' }}>{t.code}</td>
+                    <td>{Number(t.current_load_pct).toFixed(1)}%</td>
+                    <td>{t.meter_count}</td>
+                    <td>{t.active_alerts}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       {/* Open Alerts */}
